@@ -1,0 +1,126 @@
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+
+if CoreGui:FindFirstChild("UltraMiniHubV3") then CoreGui.UltraMiniHubV3:Destroy() end
+
+local sg = Instance.new("ScreenGui", CoreGui)
+sg.Name = "UltraMiniHubV3"
+
+local LogoBtn = Instance.new("ImageButton", sg)
+LogoBtn.Size = UDim2.new(0, 45, 0, 45)
+LogoBtn.Position = UDim2.new(1, -60, 0.5, -50)
+LogoBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+LogoBtn.Image = "rbxassetid://6031068433"
+LogoBtn.Active = true
+LogoBtn.Draggable = true 
+
+local logoCorner = Instance.new("UICorner", LogoBtn)
+logoCorner.CornerRadius = UDim.new(1, 0)
+local logoStroke = Instance.new("UIStroke", LogoBtn)
+logoStroke.Color = Color3.fromRGB(0, 255, 150)
+logoStroke.Thickness = 2
+
+local Main = Instance.new("Frame", sg)
+Main.Size = UDim2.new(0, 140, 0, 200)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Main.BackgroundTransparency = 0.1
+Main.Visible = false
+Main.Active = true
+Main.Draggable = true 
+
+local mCorner = Instance.new("UICorner", Main)
+mCorner.CornerRadius = UDim.new(0, 8)
+
+local list = Instance.new("UIListLayout", Main)
+list.Padding = UDim.new(0, 4)
+list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local pad = Instance.new("Frame", Main)
+pad.Size = UDim2.new(1, 0, 0, 8)
+pad.BackgroundTransparency = 1
+
+local function createBtn(txt, color, order)
+    local b = Instance.new("TextButton", Main)
+    b.Size = UDim2.new(0.9, 0, 0, 30)
+    b.Text = txt
+    b.BackgroundColor3 = color or Color3.fromRGB(35, 35, 35)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.SourceSansBold
+    b.TextSize = 12
+    b.LayoutOrder = order
+    local bc = Instance.new("UICorner", b)
+    bc.CornerRadius = UDim.new(0, 4)
+    return b
+end
+
+local hop = createBtn("Hop Server", nil, 1)
+local low = createBtn("SV 1-4 Người", nil, 2)
+local rejoin = createBtn("Vô Lại SV", nil, 3)
+local copy = createBtn("Copy JobId", Color3.fromRGB(30, 70, 30), 4)
+
+local input = Instance.new("TextBox", Main)
+input.Size = UDim2.new(0.9, 0, 0, 28)
+input.PlaceholderText = "ID..."
+input.Text = ""
+input.LayoutOrder = 5
+local ic = Instance.new("UICorner", input)
+ic.CornerRadius = UDim.new(0, 4)
+
+local join = createBtn("Join JobId", Color3.fromRGB(80, 30, 30), 6)
+
+LogoBtn.MouseButton1Click:Connect(function()
+    Main.Visible = not Main.Visible
+    if Main.Visible then
+        Main.Position = UDim2.new(LogoBtn.Position.X.Scale, LogoBtn.Position.X.Offset - 150, LogoBtn.Position.Y.Scale, LogoBtn.Position.Y.Offset - 100)
+        logoStroke.Color = Color3.fromRGB(255, 50, 50)
+    else
+        logoStroke.Color = Color3.fromRGB(0, 255, 150)
+    end
+end)
+
+local function GetSvs(sort)
+    local ok, res = pcall(function() return game:HttpGet("https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder="..sort.."&limit=100") end)
+    return ok and HttpService:JSONDecode(res).data or nil
+end
+
+hop.MouseButton1Click:Connect(function()
+    local data = GetSvs("Desc")
+    if data then
+        for _, v in pairs(data) do
+            if v.id ~= game.JobId and v.playing < v.maxPlayers then
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, v.id)
+                break
+            end
+        end
+    end
+end)
+
+low.MouseButton1Click:Connect(function()
+    local data = GetSvs("Asc")
+    if data then
+        for _, v in pairs(data) do
+            if v.playing >= 1 and v.playing <= 4 and v.id ~= game.JobId then
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, v.id)
+                return
+            end
+        end
+    end
+end)
+
+rejoin.MouseButton1Click:Connect(function()
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId)
+end)
+
+copy.MouseButton1Click:Connect(function()
+    setclipboard(tostring(game.JobId))
+    copy.Text = "OK!"
+    task.wait(1)
+    copy.Text = "Copy JobId"
+end)
+
+join.MouseButton1Click:Connect(function()
+    if #input.Text > 5 then
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, input.Text)
+    end
+end)
